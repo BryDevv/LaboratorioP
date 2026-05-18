@@ -1,0 +1,246 @@
+@page "/"
+@using LaboratorioP.Models
+@using LaboratorioP.Services
+@using System.ComponentModel.DataAnnotations
+@inject ProductService ProductService
+@rendermode InteractiveServer
+
+<div class="inventory-container">
+    <aside class="sidebar">
+        <div class="sidebar-header">
+            <h3>Inventario</h3>
+        </div>
+        
+        <div class="stats-overview">
+            <div class="stat-group">
+                <span class="stat-label">Total Productos</span>
+                <span class="stat-value">@products.Count</span>
+            </div>
+            <div class="stat-group">
+                <span class="stat-label">Valor Total</span>
+                <span class="stat-value">Q @TotalValue.ToString("N2")</span>
+            </div>
+        </div>
+
+        <nav class="category-nav">
+            <span class="nav-title">Categorías</span>
+            <button class="nav-link @(activeFilter == "All" ? "active" : "")" @onclick='() => SetFilter("All")'>
+                Todos los productos
+            </button>
+            <button class="nav-link @(activeFilter == "Food" ? "active" : "")" @onclick='() => SetFilter("Food")'>
+                Alimentos
+            </button>
+            <button class="nav-link @(activeFilter == "Electronic" ? "active" : "")" @onclick='() => SetFilter("Electronic")'>
+                Electrónicos
+            </button>
+            <button class="nav-link @(activeFilter == "Book" ? "active" : "")" @onclick='() => SetFilter("Book")'>
+                Libros
+            </button>
+        </nav>
+    </aside>
+
+    <main class="content">
+        <header class="top-bar">
+            <div class="search-container">
+                <input type="text" @bind="searchTerm" @bind:event="oninput" placeholder="Buscar por nombre o código..." />
+            </div>
+            <button class="btn-primary" @onclick="ToggleForm">
+                @(showForm ? "Cancelar" : "Nuevo Producto")
+            </button>
+        </header>
+
+        @if (showForm)
+        {
+            <div class="modal-backdrop" @onclick="ToggleForm">
+                <div class="modal-content" @onclick:stopPropagation>
+                    <div class="modal-header">
+                        <h2>Registro de Producto</h2>
+                        <div class="type-selector">
+                            <button class="@(selectedCategory == "Food" ? "active" : "")" @onclick='() => SetCategory("Food")'>Alimento</button>
+                            <button class="@(selectedCategory == "Electronic" ? "active" : "")" @onclick='() => SetCategory("Electronic")'>Electrónico</button>
+                            <button class="@(selectedCategory == "Book" ? "active" : "")" @onclick='() => SetCategory("Book")'>Libro</button>
+                        </div>
+                    </div>
+
+                    <EditForm Model="@editingProduct" OnValidSubmit="HandleSubmit" class="product-form">
+                        <DataAnnotationsValidator />
+                        
+                        <div class="form-grid">
+                            <div class="input-field">
+                                <label>Código</label>
+                                <InputText @bind-Value="editingProduct.Code" placeholder="Ej: PROD-01" required />
+                            </div>
+                            <div class="input-field">
+                                <label>Nombre</label>
+                                <InputText @bind-Value="editingProduct.Name" placeholder="Nombre comercial" required />
+                            </div>
+                            <div class="input-field full">
+                                <label>Descripción</label>
+                                <InputTextArea @bind-Value="editingProduct.Description" placeholder="Breve descripción..." rows="2" />
+                            </div>
+                            <div class="input-field">
+                                <label>Precio Compra (Q)</label>
+                                <InputNumber @bind-Value="editingProduct.PurchasePrice" step="0.01" />
+                            </div>
+                            <div class="input-field">
+                                <label>Precio Venta (Q)</label>
+                                <InputNumber @bind-Value="editingProduct.SalePrice" step="0.01" />
+                            </div>
+
+                            @if (editingProduct is Food f)
+                            {
+                                <div class="input-field">
+                                    <label>Vencimiento</label>
+                                    <InputDate @bind-Value="f.ExpirationDate" />
+                                </div>
+                                <div class="input-field">
+                                    <label>Unidad de Medida</label>
+                                    <InputText @bind-Value="f.UnitOfMeasure" placeholder="Kg, Lb, etc." />
+                                </div>
+                            }
+                            else if (editingProduct is Electronic e)
+                            {
+                                <div class="input-field">
+                                    <label>Garantía</label>
+                                    <InputText @bind-Value="e.WarrantyTime" placeholder="Ej: 12 meses" />
+                                </div>
+                                <div class="input-field">
+                                    <label>Voltaje</label>
+                                    <InputText @bind-Value="e.Voltage" placeholder="Ej: 110V" />
+                                </div>
+                            }
+                            else if (editingProduct is Book b)
+                            {
+                                <div class="input-field">
+                                    <label>Autor</label>
+                                    <InputText @bind-Value="b.Author" />
+                                </div>
+                                <div class="input-field">
+                                    <label>Editorial</label>
+                                    <InputText @bind-Value="b.Publisher" />
+                                </div>
+                                <div class="input-field">
+                                    <label>Categoría</label>
+                                    <InputText @bind-Value="b.Category" />
+                                </div>
+                            }
+                        </div>
+
+                        <div class="modal-footer">
+                            <button type="submit" class="btn-save">Guardar Producto</button>
+                        </div>
+                    </EditForm>
+                </div>
+            </div>
+        }
+
+        <div class="product-list">
+            @if (!FilteredProducts.Any())
+            {
+                <div class="no-results">
+                    No se encontraron productos en esta vista.
+                </div>
+            }
+            else
+            {
+                <div class="grid-container">
+                    @foreach (var p in FilteredProducts)
+                    {
+                        <div class="item-card">
+                            <div class="item-header">
+                                <span class="item-type">@GetCategoryName(p)</span>
+                                <span class="item-code">@p.Code</span>
+                            </div>
+                            <div class="item-body">
+                                <h3>@p.Name</h3>
+                                <p>@p.Description</p>
+                                
+                                <div class="item-details">
+                                    @if (p is Food food)
+                                    {
+                                        <span>Vence: @food.ExpirationDate.ToShortDateString()</span>
+                                        <span>Unidad: @food.UnitOfMeasure</span>
+                                    }
+                                    else if (p is Electronic elec)
+                                    {
+                                        <span>Garantía: @elec.WarrantyTime</span>
+                                        <span>Voltaje: @elec.Voltage</span>
+                                    }
+                                    else if (p is Book book)
+                                    {
+                                        <span>Autor: @book.Author</span>
+                                        <span>Editorial: @book.Publisher</span>
+                                    }
+                                </div>
+                            </div>
+                            <div class="item-footer">
+                                <div class="price-info">
+                                    <span class="label">Compra</span>
+                                    <span class="value">Q @p.PurchasePrice.ToString("N2")</span>
+                                </div>
+                                <div class="price-info highlight">
+                                    <span class="label">Venta</span>
+                                    <span class="value">Q @p.SalePrice.ToString("N2")</span>
+                                </div>
+                            </div>
+                        </div>
+                    }
+                </div>
+            }
+        </div>
+    </main>
+</div>
+
+@code {
+    private List<Product> products = new();
+    private Product editingProduct = new Food();
+    private string selectedCategory = "Food";
+    private string activeFilter = "All";
+    private bool showForm = false;
+    private string searchTerm = "";
+
+    protected override async Task OnInitializedAsync()
+    {
+        products = await ProductService.GetProductsAsync();
+    }
+
+    private decimal TotalValue => products.Sum(p => p.SalePrice);
+
+    private void SetCategory(string category)
+    {
+        selectedCategory = category;
+        editingProduct = category switch
+        {
+            "Food" => new Food(),
+            "Electronic" => new Electronic(),
+            "Book" => new Book(),
+            _ => new Food()
+        };
+    }
+
+    private void SetFilter(string filter) => activeFilter = filter;
+
+    private void ToggleForm() => showForm = !showForm;
+
+    private async Task HandleSubmit()
+    {
+        await ProductService.SaveProductAsync(editingProduct);
+        SetCategory(selectedCategory);
+        showForm = false;
+        products = await ProductService.GetProductsAsync();
+    }
+
+    private string GetCategoryName(Product p) => p switch
+    {
+        Food => "Alimento",
+        Electronic => "Electrónico",
+        Book => "Libro",
+        _ => "Producto"
+    };
+
+    private IEnumerable<Product> FilteredProducts => products
+        .Where(p => activeFilter == "All" || p.GetType().Name == activeFilter)
+        .Where(p => string.IsNullOrWhiteSpace(searchTerm) 
+                  || p.Name.Contains(searchTerm, StringComparison.OrdinalIgnoreCase) 
+                  || p.Code.Contains(searchTerm, StringComparison.OrdinalIgnoreCase));
+}

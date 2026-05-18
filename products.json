@@ -1,0 +1,33 @@
+[
+  {
+    "$type": "food",
+    "ExpirationDate": "2026-06-07T09:22:01.2695637-06:00",
+    "UnitOfMeasure": "litros",
+    "Code": "Al-001",
+    "Name": "Leche",
+    "Description": "Lechita rica",
+    "PurchasePrice": 5,
+    "SalePrice": 10
+  },
+  {
+    "$type": "food",
+    "ExpirationDate": "2026-06-07T09:22:42.2831201-06:00",
+    "UnitOfMeasure": "",
+    "Code": "AL-002",
+    "Name": "Celular",
+    "Description": "Para ver polnito Lico",
+    "PurchasePrice": 3500,
+    "SalePrice": 4500
+  },
+  {
+    "$type": "book",
+    "Publisher": "LUJ",
+    "Category": "Novela",
+    "Author": "Bryan",
+    "Code": "LB-0001",
+    "Name": "SEX\u00222",
+    "Description": "Los procesos quimos involucrados durante el Sexo",
+    "PurchasePrice": 150,
+    "SalePrice": 170
+  }
+]
